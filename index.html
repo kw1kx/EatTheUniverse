@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EAT THE UNIVERSE — Browser Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050611;color:#eef3ff;font-family:Inter,system-ui,Arial}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;z-index:2;background:rgba(9,13,31,.72);border:1px solid rgba(160,180,255,.2);backdrop-filter:blur(12px);border-radius:14px;padding:12px 15px;box-shadow:0 8px 30px #0005}
+#stats{top:16px;left:16px;min-width:210px}#stagePanel{position:fixed;z-index:2;top:16px;right:16px;min-width:205px;text-align:right}#stageName{font-weight:900;letter-spacing:1.5px;color:#a8c7ff;font-size:13px}#stageDesc{font-size:11px;color:#aeb9d5;margin-top:4px}#stageGoal{font-size:10px;color:#73dfff;margin-top:7px}#title{font-weight:900;letter-spacing:2px;font-size:13px;color:#a8c7ff}#mass{font-size:27px;font-weight:800;margin-top:3px}#size{font-size:12px;color:#aeb9d5}
+#help{bottom:16px;left:16px;font-size:12px;line-height:1.65;color:#c5cee5}
+#center{position:fixed;z-index:2;left:50%;top:16px;transform:translateX(-50%);text-align:center;font-size:12px;color:#aeb9d5;text-shadow:0 2px 6px #000}
+#toast{position:fixed;z-index:3;left:50%;top:25%;transform:translate(-50%,-50%);font-size:22px;font-weight:800;text-shadow:0 3px 15px #000;opacity:0;transition:opacity .2s}
+#bar{height:6px;background:#202944;border-radius:20px;margin-top:9px;overflow:hidden}#progress{height:100%;width:0;background:linear-gradient(90deg,#4ddcff,#a58cff);transition:width .2s}
+#start{position:fixed;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;text-align:left;padding:24px;overflow:hidden;background:linear-gradient(90deg,rgba(3,5,16,.96) 0%,rgba(4,8,22,.84) 38%,rgba(4,8,22,.16) 100%);}
+#start:before,#start:after{content:none}
+#start .card{position:relative;z-index:1;width:min(500px,94vw);margin-right:auto;margin-left:3%;padding:clamp(24px,4vw,44px);border:1px solid #91b9ff35;border-left:3px solid #67d9ff;background:linear-gradient(135deg,rgba(8,15,34,.91),rgba(7,12,28,.68));box-shadow:0 28px 100px #0009;backdrop-filter:blur(16px);border-radius:3px}
+.kicker{font-size:11px;letter-spacing:4px;color:#7fe3ff;font-weight:900;margin-bottom:16px}h1{font-size:clamp(34px,6vw,66px);line-height:.98;letter-spacing:-2px;margin:0 0 14px;font-weight:950}#start .sub{font-size:14px;color:#a8badc;line-height:1.7;max-width:390px}#start .controls{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}.key{border:1px solid #829ac755;background:#ffffff09;color:#dce8ff;border-radius:6px;padding:7px 10px;font-size:11px}button{border:0;border-radius:4px;background:linear-gradient(100deg,#6de1ff,#8290ff);color:#071023;font-weight:950;padding:15px 28px;font-size:12px;letter-spacing:2px;cursor:pointer;margin-top:8px;box-shadow:0 8px 28px #51cfff33}button:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.small{font-size:10px;color:#7889ad;margin-top:16px}#sound{position:fixed;z-index:7;right:20px;top:20px;background:#0b1536bb;border:1px solid #91b9ff55;color:#dce8ff;border-radius:30px;padding:10px 14px;font-size:11px;letter-spacing:1px;margin:0}#menuTag{position:absolute;right:5%;bottom:7%;z-index:1;color:#9eb9e9;font-size:10px;letter-spacing:3px;text-align:right;text-shadow:0 2px 12px #000}
+@media(max-width:700px){#start{align-items:flex-end;padding:16px}#start:before{width:90vw;height:90vw;right:-20%;top:-8%}#start .card{margin:0 0 5vh;width:100%}}
+@media(max-width:600px){#help{font-size:10px}#stats{top:10px;left:10px;padding:9px 11px}#mass{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="stats" class="panel"><div id="title">EAT THE UNIVERSE</div><div id="mass">Масса: 1.0</div><div id="size">Размер: 1.0 · Уровень: 1</div><div id="bar"><div id="progress"></div></div></div>
+<div id="center">Поглощай объекты меньше себя</div><div id="stagePanel" class="panel"><div id="stageName">01 · ASTEROID BELT</div><div id="stageDesc">Астероидный пояс</div><div id="stageGoal">Следующий этап: 80 массы</div></div>
+<div id="help" class="panel">WASD — движение<br>Space / Ctrl — вверх / вниз<br>Мышь — осмотр · Shift — ускорение</div>
+<div id="toast"></div><button id="sound">♫ ЗВУК: ВЫКЛ</button>
+<div id="start"><div class="card"><div class="kicker">A COSMIC GROWTH ADVENTURE</div><h1>EAT THE<br>UNIVERSE</h1><div style="font-size:11px;letter-spacing:3px;color:#7fe3ff;font-weight:900">BROWSER PROTOTYPE · 0.2</div><p class="sub">Ты начинаешь с крошечной формы жизни в пустоте. Поглощай астероиды, планеты и всё, что меньше тебя. Расти, пока сама Вселенная не станет твоей добычей.</p><div class="controls"><span class="key">W A S D · ДВИЖЕНИЕ</span><span class="key">SPACE / CTRL · ВВЕРХ / ВНИЗ</span><span class="key">SHIFT · УСКОРЕНИЕ</span><span class="key">МЫШЬ · ОБЗОР</span></div><button id="play">НАЧАТЬ ПОГЛОЩЕНИЕ　↗</button><div class="small">3D-КОСМОС · ПОГЛОЩЕНИЕ · РОСТ · ЭВОЛЮЦИЯ</div></div><div id="menuTag">A UNIVERSE WAITING TO BE CONSUMED<br>SECTOR 01 · THE OUTER VOID</div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x050611); scene.fog=new THREE.FogExp2(0x070b1c,.0045);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1500);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bbcff,0x15152d,1.5));
+const sun=new THREE.PointLight(0xffffff,180,700); sun.position.set(45,70,25); scene.add(sun);
+const starGeo=new THREE.BufferGeometry(), starPos=[]; for(let i=0;i<1800;i++){starPos.push((Math.random()-.5)*1000,(Math.random()-.5)*650,(Math.random()-.5)*1000)}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3)); const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb8ceff,size:1.15,sizeAttenuation:true})); scene.add(stars);
+const nebula=new THREE.Mesh(new THREE.SphereGeometry(480,32,24),new THREE.MeshBasicMaterial({color:0x15143b,side:THREE.BackSide,transparent:true,opacity:.18})); scene.add(nebula);
+// Layered procedural nebula clouds and colored star layers
+function nebulaTexture(c1,c2){
+ const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
+ const g=x.createRadialGradient(128,128,5,128,128,126);g.addColorStop(0,c1);g.addColorStop(.38,c2);g.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);
+}
+const cloudMats=[nebulaTexture('rgba(87,75,210,.34)','rgba(40,100,190,.16)'),nebulaTexture('rgba(40,180,220,.25)','rgba(100,50,180,.12)'),nebulaTexture('rgba(220,90,160,.2)','rgba(80,60,180,.12)')];
+for(let i=0;i<22;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudMats[i%3],transparent:true,depthWrite:false,opacity:.5}));m.position.set((Math.random()-.5)*650,(Math.random()-.5)*330,-170-Math.random()*260);const z=55+Math.random()*110;m.scale.set(z*1.7,z,1);scene.add(m)}
+const starColors=[0xffffff,0x9bdcff,0xffd6b0,0xb6a6ff];const brightStars=[];
+for(let i=0;i<240;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.22,6,6),new THREE.MeshBasicMaterial({color:starColors[Math.floor(Math.random()*starColors.length)]}));m.position.set((Math.random()-.5)*900,(Math.random()-.5)*520,-80-Math.random()*600);scene.add(m);brightStars.push(m)}
+// A cinematic, genuinely 3D menu world: a ringed ocean planet and its moon
+const menuPlanet=new THREE.Group();menuPlanet.position.set(33,8,-78);scene.add(menuPlanet);
+const menuGeo=new THREE.SphereGeometry(21,96,64);
+const menuTex=planetTexture('#245a91','ocean');
+const menuSurface=new THREE.Mesh(menuGeo,new THREE.MeshStandardMaterial({map:menuTex,roughness:.82,metalness:.02}));
+menuPlanet.add(menuSurface);
+const menuClouds=new THREE.Mesh(new THREE.SphereGeometry(21.35,64,48),new THREE.MeshStandardMaterial({color:0xc9f0ff,transparent:true,opacity:.12,roughness:1}));
+menuPlanet.add(menuClouds);
+const menuAtmo=new THREE.Mesh(new THREE.SphereGeometry(22.1,64,48),new THREE.MeshBasicMaterial({color:0x55bfff,transparent:true,opacity:.13,side:THREE.BackSide}));
+menuPlanet.add(menuAtmo);
+const menuRing=new THREE.Mesh(new THREE.RingGeometry(28,38,128),new THREE.MeshStandardMaterial({color:0x9aa9cf,transparent:true,opacity:.42,side:THREE.DoubleSide}));
+menuRing.rotation.set(1.18,.18,.2);menuPlanet.add(menuRing);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(4.2,32,24),new THREE.MeshStandardMaterial({color:0x9b9ba8,roughness:1}));moon.position.set(-37,-12,-30);scene.add(moon);
+
+const player=new THREE.Group(); scene.add(player);
+const core=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),new THREE.MeshStandardMaterial({color:0x182b55,metalness:.45,roughness:.22,emissive:0x102e6c,emissiveIntensity:1.1})); player.add(core);
+const shell=new THREE.Mesh(new THREE.SphereGeometry(1.09,32,24),new THREE.MeshBasicMaterial({color:0x55dfff,wireframe:true,transparent:true,opacity:.17})); player.add(shell);
+const glow=new THREE.PointLight(0x45cfff,5,28); player.add(glow);
+let mass=1, radius=1, yaw=0, pitch=-.28, speed=19, running=false;
+const stages=[
+ {name:'ASTEROID BELT',ru:'Астероидный пояс',need:1,desc:'Камни, астероиды и спутники',bg:0x101b35},
+ {name:'SOLAR SYSTEM',ru:'Солнечная система',need:80,desc:'Планеты, луны и кометы',bg:0x17213c},
+ {name:'STELLAR SYSTEM',ru:'Звёздная система',need:500,desc:'Звёзды и сверхновые',bg:0x25183c},
+ {name:'GALAXY',ru:'Галактика',need:2500,desc:'Звёздные системы и туманности',bg:0x21143b},
+ {name:'UNIVERSE',ru:'Вселенная',need:15000,desc:'Галактики и скопления',bg:0x101d38}
+];
+let stageIndex=0;
+function getStage(m){let n=0;for(let i=1;i<stages.length;i++)if(m>=stages[i].need)n=i;return n}
+function updateStage(){
+ const n=getStage(mass);
+ if(n!==stageIndex){stageIndex=n;notify('НОВЫЙ ЭТАП: '+stages[n].name);scene.fog.color.setHex(stages[n].bg);scene.background.setHex(stages[n].bg);}
+ document.querySelector('#stageName').textContent=String(stageIndex+1).padStart(2,'0')+' · '+stages[stageIndex].name;
+ document.querySelector('#stageDesc').textContent=stages[stageIndex].ru+' — '+stages[stageIndex].desc;
+ const next=stages[stageIndex+1];document.querySelector('#stageGoal').textContent=next?'Следующий этап: '+next.need+' массы':'МАКСИМАЛЬНЫЙ ЭТАП ДОСТИГНУТ';
+}
+const keys={}; addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()}); addEventListener('keyup',e=>keys[e.code]=false);
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-1.05,Math.min(.25,pitch-(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
+const objects=[]; const palette=[0x8c9fb9,0x72a8c9,0xc58b70,0x9d8bd4,0xd1b56c,0x5cae9c,0xc66f91];
+function planetTexture(base, style){
+ const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
+ x.fillStyle=base;x.fillRect(0,0,512,256);
+ const palettes={ocean:['#164e83','#2d8eae','#64c4c8','#d7d2a0','#397b54'],desert:['#8c5038','#c17b4b','#e2bd78','#a65f49','#e8d29a'],ice:['#477b9d','#9cc9d7','#e4f3ef','#6d9db4','#c0d8e4'],gas:['#b66e48','#e3b17d','#f1d8ae','#8f5665','#d18d65'],lava:['#442b3a','#9d3f32','#e18a43','#f2ca78','#6b3645']};
+ const colors=palettes[style]||palettes.ocean;
+ if(style==='gas'){
+  for(let y=0;y<256;y+=12+Math.random()*18){x.fillStyle=colors[Math.floor(Math.random()*colors.length)];x.globalAlpha=.35+Math.random()*.4;x.fillRect(0,y,512,8+Math.random()*13)}
+ } else {
+  for(let i=0;i<34;i++){const px=Math.random()*512,py=Math.random()*256,rx=12+Math.random()*55,ry=5+Math.random()*24;x.beginPath();x.ellipse(px,py,rx,ry,Math.random()*.5,0,Math.PI*2);x.fillStyle=colors[Math.floor(Math.random()*colors.length)];x.globalAlpha=.35+Math.random()*.45;x.fill()}
+ }
+ x.globalAlpha=1;
+ for(let i=0;i<900;i++){x.fillStyle=Math.random()>.5?'#ffffff':'#071326';x.globalAlpha=Math.random()*.09;x.fillRect(Math.random()*512,Math.random()*256,1+Math.random()*4,1+Math.random()*2)}x.globalAlpha=1;
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
+function makeBody(r,pos,kind='rock',rare=false){
+ const styles=['ocean','desert','ice','gas','lava'];const style=styles[Math.floor(Math.random()*styles.length)];
+ const colors=[0x8c9fb9,0x72a8c9,0xc58b70,0x9d8bd4,0xd1b56c,0x5cae9c,0xc66f91];
+ let mesh,color;
+ if(kind==='planet'){
+  const geo=new THREE.SphereGeometry(r,48,32);const tex=planetTexture('#477b9d',style);
+  mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.88,metalness:.02}));color=new THREE.Color(0x5c9dcc);
+  const atmoColor=style==='lava'?0xff895d:style==='ice'?0x9deaff:0x65baff;
+  mesh.add(new THREE.Mesh(new THREE.SphereGeometry(r*1.07,32,24),new THREE.MeshBasicMaterial({color:atmoColor,side:THREE.BackSide,transparent:true,opacity:.2})));
+  if(Math.random()>.48){const ring=new THREE.Mesh(new THREE.RingGeometry(r*1.35,r*1.9,96),new THREE.MeshStandardMaterial({color:0xb7c4dc,roughness:.8,transparent:true,opacity:.72,side:THREE.DoubleSide}));ring.rotation.x=Math.PI/2.25;mesh.add(ring)}
+  if(style==='ocean')mesh.add(new THREE.Mesh(new THREE.SphereGeometry(r*1.018,32,24),new THREE.MeshStandardMaterial({color:0xe5f5ff,transparent:true,opacity:.13})));
+ }else if(kind==='moon'){
+  color=new THREE.Color(rare?0xffd66e:0x9ba7b9);
+  const geo=new THREE.IcosahedronGeometry(r,2);const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const v=new THREE.Vector3().fromBufferAttribute(p,i);v.multiplyScalar(1+(Math.random()-.5)*.09);p.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();
+  mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.96,flatShading:true,emissive:rare?0x664000:0x000000,emissiveIntensity:.35}));
+ }else if(kind==='star'){
+  color=new THREE.Color(0xffc56b);mesh=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({color:0xffd28a}));
+  const corona=new THREE.Mesh(new THREE.SphereGeometry(r*1.28,32,24),new THREE.MeshBasicMaterial({color:0xff8a45,transparent:true,opacity:.16,side:THREE.BackSide}));mesh.add(corona);
+ }else{
+  color=new THREE.Color(rare?0xffd15c:colors[Math.floor(Math.random()*colors.length)]);
+  const geo=new THREE.IcosahedronGeometry(r,2),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const v=new THREE.Vector3().fromBufferAttribute(p,i);v.multiplyScalar(1+(Math.random()-.5)*.16);p.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();
+  mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true,emissive:rare?0x8a5100:0x000000,emissiveIntensity:rare?.5:0}));
+ }
+ mesh.position.copy(pos);mesh.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(mesh);
+ const value=Math.max(.2,r*r*r)*(rare?4:1);
+ objects.push({mesh,r,kind,spin:(Math.random()-.5)*.22,value,alive:true,color,rare});
+}
+function spawn(){
+ let r,kind='rock',rare=Math.random()<.055;
+ const stage=getStage(mass),roll=Math.random();
+ if(stage===0){r=.28+Math.random()*1.25;kind=roll<.22?'moon':'rock'}
+ else if(stage===1){if(roll<.62){r=.35+Math.random()*1.4;kind='rock'}else if(roll<.84){r=1.1+Math.random()*1.2;kind='moon'}else{r=1.8+Math.random()*2.2;kind='planet'}}
+ else if(stage===2){if(roll<.48){r=.6+Math.random()*2;kind='moon'}else if(roll<.82){r=2+Math.random()*3;kind='planet'}else{r=3.5+Math.random()*2.5;kind='star'}}
+ else if(stage===3){if(roll<.35){r=2+Math.random()*3;kind='planet'}else if(roll<.72){r=4+Math.random()*4;kind='star'}else{r=6+Math.random()*5;kind='star'}}
+ else{r=7+Math.random()*12;kind=roll<.5?'star':'planet'}
+ if(rare)r*=.82;
+ const a=Math.random()*Math.PI*2,d=32+Math.random()*120;
+ makeBody(r,new THREE.Vector3(player.position.x+Math.cos(a)*d,(Math.random()-.5)*45,player.position.z+Math.sin(a)*d),kind,rare);
+}
+for(let i=0;i<115;i++)spawn();
+const particles=[];
+let audioOn=false,audioCtx=null,master=null,ambientOsc=[],musicTimer=null,musicStep=0;
+function initAudio(){
+ if(audioCtx)return;
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ master=audioCtx.createGain();master.gain.value=.62;master.connect(audioCtx.destination);
+ // Gentle space pad: warm, slow-moving layered tones.
+ const padBus=audioCtx.createGain();padBus.gain.value=.18;padBus.connect(master);
+ [55,82.41,110,164.81].forEach((hz,i)=>{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+  o.type=i===1?'triangle':'sine';o.frequency.value=hz;f.type='lowpass';f.frequency.value=420;
+  g.gain.value=[.18,.08,.045,.018][i];o.connect(f);f.connect(g);g.connect(padBus);o.start();ambientOsc.push(o);
+ });
+ // A quiet, original eight-note ambient melody with soft bell-like plucks.
+ const notes=[261.63,329.63,392,493.88,392,329.63,293.66,349.23,440,523.25,440,349.23,329.63,392,493.88,587.33];
+ const bass=[130.81,0,196,0,146.83,0,220,0];
+ function pluck(freq,when,volume=.075){
+  if(!freq)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+  o.type='sine';o.frequency.setValueAtTime(freq,when);
+  filter.type='lowpass';filter.frequency.setValueAtTime(1700,when);
+  g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(volume,when+.035);
+  g.gain.exponentialRampToValueAtTime(.0001,when+2.1);
+  o.connect(filter);filter.connect(g);g.connect(master);o.start(when);o.stop(when+2.15);
+ }
+ function schedule(){
+  if(!audioOn||!audioCtx)return;
+  const now=audioCtx.currentTime+.06;
+  const i=musicStep%notes.length;
+  pluck(notes[i],now,.052);
+  if(musicStep%2===0)pluck(bass[(musicStep/2)%bass.length],now,.027);
+  if(musicStep%8===0)pluck(notes[(i+7)%notes.length]*2,now+.22,.018);
+  musicStep++;
+ }
+ musicTimer=setInterval(schedule,760);
+ schedule();
+}
+function soundEffect(type){
+ if(!audioOn||!audioCtx)return;
+ const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.connect(gain);gain.connect(master);
+ if(type==='eat'){osc.type='sine';osc.frequency.setValueAtTime(520,t);osc.frequency.exponentialRampToValueAtTime(170,t+.22);gain.gain.setValueAtTime(.19,t);gain.gain.exponentialRampToValueAtTime(.001,t+.3);osc.start(t);osc.stop(t+.31)}
+ else if(type==='boost'){osc.type='sine';osc.frequency.setValueAtTime(90,t);osc.frequency.linearRampToValueAtTime(145,t+.22);gain.gain.setValueAtTime(.035,t);gain.gain.linearRampToValueAtTime(.001,t+.24);osc.start(t);osc.stop(t+.25)}
+}
+document.querySelector('#sound').addEventListener('click',async()=>{
+ audioOn=!audioOn;
+ if(audioOn){initAudio();await audioCtx.resume();document.querySelector('#sound').textContent='♫ МУЗЫКА: ВКЛ'}
+ else{if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(master)master.gain.setTargetAtTime(0,audioCtx.currentTime,.12);document.querySelector('#sound').textContent='♫ МУЗЫКА: ВЫКЛ'}
+ if(audioOn&&master)master.gain.setTargetAtTime(.62,audioCtx.currentTime,.25);
+});
+function burst(pos,color){for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.09,6,6),new THREE.MeshBasicMaterial({color,transparent:true}));m.position.copy(pos);scene.add(m);particles.push({m,v:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),life:.65})}}
+const massEl=document.querySelector('#mass'),sizeEl=document.querySelector('#size'),progress=document.querySelector('#progress'),toast=document.querySelector('#toast');let toastTimer=0;
+function notify(s){toast.textContent=s;toast.style.opacity=1;toastTimer=1.4}
+function updateMass(add){mass+=add;radius=Math.max(1,Math.cbrt(mass));player.scale.setScalar(radius);massEl.textContent='Масса: '+mass.toFixed(1);const level=1+Math.floor(Math.log2(radius));sizeEl.textContent=`Размер: ${radius.toFixed(2)} · Уровень: ${level}`;const next=Math.pow(2,level);progress.style.width=Math.min(100,(radius/next)*100)+'%';updateStage()}
+let boostSoundCooldown=0; const clock=new THREE.Clock(); const direction=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3(),velocity=new THREE.Vector3();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
+ direction.set(0,0,0).addScaledVector(forward,f).addScaledVector(right,s);if(direction.lengthSq()>0)direction.normalize();
+ const vertical=(keys.Space?1:0)-(keys.ControlLeft||keys.ControlRight?1:0);direction.y=vertical;if(direction.lengthSq()>1)direction.normalize();const boost=(keys.ShiftLeft||keys.ShiftRight)?1.9:1;player.position.addScaledVector(direction,speed*boost*dt);boostSoundCooldown-=dt;if(boost>1&&direction.lengthSq()>0&&boostSoundCooldown<=0){soundEffect('boost');boostSoundCooldown=.28;}
+ core.rotation.y+=dt*.28;shell.rotation.y-=dt*.15;menuPlanet.rotation.y+=dt*.025;menuClouds.rotation.y+=dt*.032;moon.rotation.y+=dt*.08;
+ const camDist=12+radius*5;const desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*camDist,player.position.y+radius*(4.2-pitch*2),player.position.z+Math.cos(yaw)*camDist);
+ if(document.querySelector('#start').style.display!=='none'){const menuCam=new THREE.Vector3(0,7,30);camera.position.lerp(menuCam,1-Math.pow(.001,dt));camera.lookAt(18,4,-55)}else{camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position)}
+ for(const o of objects){if(!o.alive)continue;o.mesh.rotation.y+=o.spin*dt;
+  const dist=o.mesh.position.distanceTo(player.position);
+  if(dist<radius+o.r*.72){
+   if(o.r<radius*.96){o.alive=false;scene.remove(o.mesh);burst(o.mesh.position,o.color||new THREE.Color(0x65cfff));updateMass(o.value);soundEffect('eat');notify((o.rare?'РЕДКИЙ ОБЪЕКТ! ':'+')+o.value.toFixed(1)+' МАССЫ');}
+   else if(dist<radius+o.r*.25){o.mesh.position.add(o.mesh.position.clone().sub(player.position).normalize().multiplyScalar(5*dt))}
+  }
+ }
+ for(let i=objects.length-1;i>=0;i--)if(!objects[i].alive)objects.splice(i,1);
+ while(objects.length<115)spawn();
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.m.position.addScaledVector(p.v,dt);p.m.scale.setScalar(Math.max(.01,p.life));if(p.life<=0){scene.remove(p.m);particles.splice(i,1)}}
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}
+ renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.querySelector('#play').addEventListener('click',()=>{document.querySelector('#start').style.display='none';running=true;player.position.set(0,0,0);camera.position.set(0,6,18);notify('Найди свою первую добычу')});
+animate();
+</script>
+</body></html>
